@@ -48,26 +48,59 @@ jobs:
             runner: ubuntu-latest
             tag_suffix: i386
           - platform: linux/arm64/v8
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-26.04-arm
             tag_suffix: arm64
           - platform: linux/arm/v7
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-26.04-arm
             tag_suffix: armv7
           - platform: linux/arm/v6
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-26.04-arm
             tag_suffix: armv6
           - platform: linux/arm/v5
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-26.04-arm
             tag_suffix: armv5
         
     steps:
       - name: Free Disk-Space
         run: |
-          df -h
-          sudo apt-get clean
-          docker system prune -a -f
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-          df -h
+          set -e
+          shopt -s nullglob
+        
+          df -h /
+        
+          echo "Skipping free-space check, removing pre-installed software..."
+        
+          CANDIDATES=(
+              /usr/local/lib/android
+              /usr/local/.ghcup /opt/ghc
+              /opt/hostedtoolcache
+              /usr/share/dotnet /usr/lib/dotnet /home/runner/.dotnet
+              /usr/share/swift
+              /usr/lib/jvm
+              /usr/lib/llvm-*
+              /usr/lib/mono
+              /usr/local/share/powershell /opt/microsoft
+              /usr/local/share/chromium /usr/local/share/chromedriver-linux64 /usr/local/share/edge_driver /usr/local/share/gecko_driver
+              /opt/google /usr/lib/firefox
+              /opt/az /usr/share/az_*
+              /usr/lib/google-cloud-sdk /opt/google-cloud-sdk
+              /usr/local/aws-cli /usr/local/aws-sam-cli
+              /usr/share/rust /home/runner/.rustup /home/runner/.cargo /home/packer /etc/skel/.rustup /etc/skel/.cargo
+              /opt/pipx /opt/pipelinesagent-cache /home/linuxbrew
+              /usr/local/n /usr/local/lib/node_modules
+              /usr/share/miniconda /usr/local/julia*
+              /usr/local/share/vcpkg
+              /usr/share/kotlinc /usr/share/gradle* /usr/share/apache-maven* /usr/share/sbt /usr/lib/heroku
+              /usr/local/lib/lein /usr/local/graalvm
+              /usr/local/bin/minikube /usr/local/bin/kubectl /usr/local/bin/oc /usr/local/bin/helm
+              /usr/local/bin/packer /usr/local/bin/terraform /usr/local/bin/pulumi* /usr/local/bin/kustomize
+          )
+        
+          printf '%s\0' "${CANDIDATES[@]}" | xargs -0 -r -P 8 -n 4 sudo rm -rf &
+          docker system prune -a -f >/dev/null &
+        
+          wait
+          df -h /
 
       - name: Checkout
         uses: actions/checkout@main
